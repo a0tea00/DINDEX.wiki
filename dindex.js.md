@@ -1,19 +1,80 @@
-DIndex  = {};
+/*
 
+##############################################
+#                                            #
+# DIndex (dynamic indexing calender)         #
+#                                            #
+# Author: Trey Huang (email2treyh@gmail.com) #
+#                                            #
+# since: 9/16/2015                           #
+#                                            #
+##############################################
+*/
+DIndex  = {};
 DIndex.START_DATE = new Date(2015, 8, 18);
 DIndex.START_INDEX = 1;
-DIndex.INDEX_RANGE = 4;
-DIndex.GAP_LENGTH = 2;
-DIndex.STACK_LENGTH = 3;
+DIndex.INDEX_RANGE = 5;
+DIndex.GAP_LENGTH = 1;
+DIndex.STACK_LENGTH = 2;
+DIndex.PATTERN =  [1,1,0];
 DIndex.WEEK_ROW_SHOWN = 4;
-DIndex.WEEK_ROW_CURRENT = 0; //start from 0
+DIndex.WEEK_ROW_CURRENT = 1; //start from 0
 DIndex.WEEKDAYS = 7; //7 day starts from 1, sunday is 0
-
+DIndex.VERSION = "0.2.2";
 
 DIndex.Meta = {};
 DIndex.WeekRows = [];
 
 DIndex.InitMeta= function (){
+	this.Meta.IndexRow = [];
+	this.Meta.SpanLength  = this.PATTERN.length; 
+	this.Meta.TotalLength = this.Meta.SpanLength*this.INDEX_RANGE;
+	
+	this.Meta.CurrentDate = new Date();
+	
+	var label = 1;
+	
+	for(var i = 0 ; i < this.Meta.TotalLength; i++){
+		
+		if (this.PATTERN[i%this.Meta.SpanLength] == 0){
+			this.Meta.IndexRow[i] = -1;
+			
+		}else{
+			
+			if(label%this.INDEX_RANGE == 0){
+				this.Meta.IndexRow[i] = this.INDEX_RANGE;
+			}else{
+				this.Meta.IndexRow[i] = label%this.INDEX_RANGE ;
+			}
+			label++;
+		}
+		
+	}
+	
+	var dayOffSet = this._DayDiff(this.START_DATE, this.Meta.CurrentDate);
+	
+	for (var i = 0; i < this.Meta.IndexRow.length; i++){
+		if (this.Meta.IndexRow[i] == this.START_INDEX){
+			this.Meta.TodayPointer = i;
+            console.log(i+" : " +this.Meta.IndexRow[i]);
+            break;
+		}
+	}
+     
+	//this.Meta.TodayPointer = this.START_INDEX * this.Meta.SpanLength - this.GAP_LENGTH - 1;
+	this.Meta.TodayPointer += dayOffSet;
+    console.log( this.Meta.TodayPointer);
+	this.Meta.FirstPointer = this.Meta.TodayPointer - this.Meta.CurrentDate.getDay() - this.WEEKDAYS*this.WEEK_ROW_CURRENT; //start from Sunday index(0)
+    console.log( this.Meta.FirstPointer);
+	this.Meta.CurrentPointer = this.Meta.FirstPointer;
+    
+  //console.log( this.Meta.TodayPointer);
+   //console.log(this.Meta.FirstPointer);
+    console.log(this.Meta.IndexRow);
+	
+}
+
+DIndex.InitMetaSimple= function (){
 	this.Meta.IndexRow = [];
 	this.Meta.SpanLength  = (this.GAP_LENGTH+ this.STACK_LENGTH); 
 	this.Meta.TotalLength = this.Meta.SpanLength* this.INDEX_RANGE;
@@ -42,12 +103,20 @@ DIndex.InitMeta= function (){
 	for (var i = 0; i < this.Meta.IndexRow.length; i++){
 		if (this.Meta.IndexRow[i] == this.START_INDEX){
 			this.Meta.TodayPointer = i;
+            break;
 		}
 	}
+     console.log( this.Meta.TodayPointer);
 	//this.Meta.TodayPointer = this.START_INDEX * this.Meta.SpanLength - this.GAP_LENGTH - 1;
 	this.Meta.TodayPointer += dayOffSet;
+    
 	this.Meta.FirstPointer = this.Meta.TodayPointer - this.Meta.CurrentDate.getDay() - this.WEEKDAYS*this.WEEK_ROW_CURRENT; //start from Sunday index(0)
+    
 	this.Meta.CurrentPointer = this.Meta.FirstPointer;
+    
+  console.log( this.Meta.TodayPointer);
+   console.log(this.Meta.FirstPointer);
+    console.log(this.Meta.IndexRow);
 	
 }
 
@@ -68,6 +137,7 @@ DIndex.NextWeek = function(){
 	this.Meta.CurrentPointer += this.WEEKDAYS;
 	return weekRow;
 }
+
 DIndex._DayDiff = function(a, b){
         var _MS_PER_DAY = 1000 * 60 * 60 * 24;
 		var utc1 = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
@@ -83,3 +153,4 @@ DIndex.PrePopulate = function(){
 		this.WeekRows[i] = this.NextWeek();
 	}
 }
+
