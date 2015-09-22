@@ -26,7 +26,7 @@
 		<h1>+</h1>
 	</div>
     <div class="panel-bar">
-            <p>© 2015 Trey Huang</p>
+            <p>© 2015 Trey Huang. Workout Plan Page (v1.4), powered by DIndex.</p>
 	</div>
 </div>
 
@@ -52,10 +52,15 @@
 			
 			var dayLabel = "Day "+ dayCount + ". ";
 			
-			
 			if (DIndex.WeekRows[weekCount][i] > 0){
-			
-				dayCell.innerHTML = dayLabel + "Workout!<h1>"+DIndex.WeekRows[weekCount][i] +"</h1>";
+				
+				if( dayCount == (DIndex.Meta.TodayPointer+1)){
+					dayCell.innerHTML = dayLabel + "<h3>Workout #"+(DIndex.RankOfToday()+1)+"<h3></h> <h1>Rotine "+DIndex.WeekRows[weekCount][i] +"</h1>";
+				}else{
+					dayCell.innerHTML = dayLabel + "Workout! <h1>"+DIndex.WeekRows[weekCount][i] +"</h1>";
+				}
+					
+				
 				
 			}else{
 				dayCell.innerHTML =dayLabel + " Rest... ";
@@ -86,9 +91,11 @@
 	}
 	
 	var todayCellId = "d_" + DIndex.Meta.TodayPointer;
-    var today = document.createElement("h1");
+    var today = document.createElement("h3");
+	
     today.innerHTML =DIndex.Meta.CurrentDate.toLocaleDateString();
 	document.getElementById(todayCellId).setAttribute("class", "day-cell today-cell");
+	
     document.getElementById(todayCellId).appendChild(today);
 	
 	document.getElementById("OMW").addEventListener("click",oneMoreWeek );
