@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- saved from url=(0045)http://treyh.info/workout.html?57-153640bac80 -->
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
 <script src="./workout_files/dindex.js"></script>
 <link rel="stylesheet" type="text/css" href="./workout_files/normal.css">
@@ -8,7 +9,20 @@
 <body>
 <div id="dindex" class="stage">
 	<div class="panel-bar">
-		<h1>Workout Schedule <small id="version">Dindex v0.1.2</small></h1>
+		<h1>Workout Schedule <small id="version">Dindex v0.2.4</small></h1>
+	</div>
+	<div id="menu" class="menu">
+		<ul>
+			<li class="item" id="toUrl"><span>import/export</span></li>
+		</ul>
+		<div class="content" id="toUrlContent" hidden="hidden">
+				<div id="link">http://treyh.info/workout.html?57-153640bac80</div>
+				<input id="pattern">
+				<input id="startDate_M" placeholder="Month">
+				<input id="startDate_D" placeholder="Day">
+				<input id="startDate_Y" placeholder="Year">
+				<button id="loadUrlBtn">Okay</button>
+		</div>
 	</div>
 	<div class="panel-bar">
 		<div class="day-cell"><h1>Sun</h1></div>
@@ -26,13 +40,44 @@
 		<h1>+</h1>
 	</div>
     <div class="panel-bar">
-            <p>© 2015 Trey Huang. Workout Plan Page (v1.4), powered by DIndex.</p>
+            <p>© 2015 Trey Huang. Workout Plan Page (v1.6), powered by DIndex.</p>
 	</div>
 </div>
 
 <script>
     document.getElementById("version").innerHTML = "Dindex v"+DIndex.VERSION;
     
+	var p = document.getElementById("pattern");
+
+	var month = document.getElementById("startDate_M");
+	var day = document.getElementById("startDate_D");
+	var year = document.getElementById("startDate_Y");
+	var l = document.getElementById("link");
+
+	var loadUrlBtn = document.getElementById("loadUrlBtn");
+	
+	var url = window.location.toString().split('?');
+	if (url.length == 2){
+		m2 = url[1].split("-");
+
+		pArray = (parseInt(m2[0], 16).toString(2)).split("");
+
+		p.value = pArray.toString();
+		var d = new Date(parseInt(m2[1], 16));
+
+		month.value = d.getMonth()+1;
+		day.value = d.getDate();
+		year.value = d.getYear() +1900;
+		DIndex.PATTERN = pArray;
+		DIndex.START_DATE = d
+	}
+	else{
+		p.value = DIndex.PATTERN.toString();
+		month.value = DIndex.START_DATE.getMonth()+1;
+		day.value = DIndex.START_DATE.getDate();
+		year.value = DIndex.START_DATE.getYear() +1900;
+	}
+	
 	DIndex.InitMeta();
 	DIndex.PrePopulate();
 
@@ -45,28 +90,54 @@
 		panelBar.id = "w_" +  weekCount;
 		
 		for (var i =0; i < DIndex.WEEKDAYS; i++){
+			var box =  DIndex.BoxRows[weekCount][i];
 			var dayCell = document.createElement("div");
+
+			var label = "<h1 class=\"box-label\"><span>"+box.label+"</span></h1>";
+			var rank_index = "<span class=\"box-rank-index\">Day "+box.rank_index+"</span>";
+			var rank_label = "<span class=\"box-rank-label\">Workout #"+box.rank_label+"</span>";
+			var date = "<span class=\"box-date\"><span class=\"box-date-full\">"+box.date.toLocaleDateString()+"</span><span class=\"box-date-short\">"+(box.date.getMonth()+1)+"/"+box.date.getDate()+"</span></span>";
+			
 			dayCell.setAttribute("class", "day-cell");
 			
-			dayCell.id= "d_" + (dayCount++);
-			
-			var dayLabel = "Day "+ dayCount + ". ";
-			
-			if (DIndex.WeekRows[weekCount][i] > 0){
+			dayCell.id= "d_" + box.rank_index;
+						
+			if (box.label < 0 || box.label == undefined){
+				dayCell.setAttribute("class", dayCell.getAttribute("class") + " " + "offday-cell");
+				var label = "<h1 class=\"box-label\"><span>Off Day</span></h1>";
+
 				
-				if( dayCount == (DIndex.Meta.TodayPointer+1)){
-					dayCell.innerHTML = dayLabel + "<h3>Workout #"+(DIndex.RankOfToday()+1)+"<h3></h> <h1>Rotine "+DIndex.WeekRows[weekCount][i] +"</h1>";
-				}else{
-					dayCell.innerHTML = dayLabel + "Workout! <h1>"+DIndex.WeekRows[weekCount][i] +"</h1>";
-				}
-					
-				
-				
-			}else{
-				dayCell.innerHTML =dayLabel + " Rest... ";
 			}
+
 			
+			dayCell.innerHTML = date + rank_index + rank_label + label; 
+			//dayCell.setAttribute("class", "day-cell today-cell");
+			
+			
+			//hover function
+			var oldClass = dayCell.getAttribute("class");						
+			var newClass = oldClass + " "+ "today-cell";
+			
+			//no change for today
+			if (DIndex.Meta.TodayPointer+1 == box.rank_index){
+				oldClass += " today-cell"; 
+				newClass = oldClass;
+			}
+			(function (box, classValue){
+			box.addEventListener("mouseover", function(event){
+				box.setAttribute("class", classValue);
+			});
+			}(dayCell, newClass));
+			
+			(function (box, classValue){
+			box.addEventListener("mouseout", function(event){
+				box.setAttribute("class", classValue);
+			});
+			}(dayCell, oldClass));
+			//end of hover
+	
 			panelBar.appendChild(dayCell);
+			
 			
 		}
 		
@@ -77,7 +148,7 @@
 	
 	
 	function oneMoreWeek(){
-		DIndex.WeekRows[weekCount] = DIndex.NextWeek();	
+		DIndex.BoxRows[weekCount] = DIndex.NextWeek();	
 		console.log(weekCount);
 		showWeek();
 		weekCount ++;
@@ -85,20 +156,57 @@
 	
 	//start
 	
-	for(; weekCount < DIndex.WeekRows.length; weekCount ++){
+	for(; weekCount < DIndex.BoxRows.length; weekCount ++){
 		showWeek(weekCount, dayCount);
 		
 	}
 	
-	var todayCellId = "d_" + DIndex.Meta.TodayPointer;
-    var today = document.createElement("h3");
+	//console.log(DIndex.BoxRows);
+	var todayCellId = "d_" + (DIndex.Meta.TodayPointer+1);
+	document.getElementById(todayCellId).setAttribute("class", document.getElementById(todayCellId).getAttribute("class") + " " + "today-cell")
 	
-    today.innerHTML =DIndex.Meta.CurrentDate.toLocaleDateString();
-	document.getElementById(todayCellId).setAttribute("class", "day-cell today-cell");
-	
-    document.getElementById(todayCellId).appendChild(today);
+
 	
 	document.getElementById("OMW").addEventListener("click",oneMoreWeek );
+	
+	function toUrl(p, s){
+	var pstr ="";
+	var sstr = s.getTime().toString(16);
+	
+	for (var i in p){
+		pstr += p[i];
+	}
+	
+	pstr = (parseInt(pstr, 2)).toString(16);
+	
+	str = pstr + "-" + sstr;
+	return str; 
+	}
+	
+	var m1   = (function(p, s){
+		return toUrl(p, s);
+	}(DIndex.PATTERN, DIndex.START_DATE ));
+
+	
+	//parsing url
+	l.innerHTML = window.location.toString().split('?')[0] + "?" + m1;
+
+	loadUrlBtn.addEventListener("click",function(){
+		var newDate = new Date(parseInt(year.value,10),parseInt((month.value - 1),10), parseInt(day.value,10));
+		var newM = toUrl(p.value.split(","), newDate)
+		window.location.href = window.location.toString().split('?')[0] + "?" + newM;
+	});
+	
+	document.getElementById("toUrl").addEventListener("click",function(){
+		var content = document.getElementById("toUrlContent");
+		if (content.getAttribute("hidden") == "hidden"){
+			content.removeAttribute("hidden");
+		}else{
+			content.setAttribute("hidden","hidden");
+		}
+	});
+	
+
 	
 </script>
 
