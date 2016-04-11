@@ -11,21 +11,32 @@
 ##############################################
 */
 DIndex  = {};
-DIndex.START_DATE = new Date(2015, 8, 18);
+DIndex.START_DATE = new Date(2015, 11, 1);
 DIndex.START_INDEX = 1;
 DIndex.INDEX_RANGE = 5;
 DIndex.GAP_LENGTH = 1;
 DIndex.STACK_LENGTH = 2;
-DIndex.PATTERN =  [1,1,0,1,0]; //currently 60%, 65% [1,1,0,1,1,1,0,0,1,1,1,0,1,1,0,1,1,1,0,0]
+DIndex.PATTERN =  [1,0,1,0,1,0,0]; 
 DIndex.WEEK_ROW_SHOWN = 4;
 DIndex.WEEK_ROW_CURRENT = 1; //start from 0
 DIndex.WEEKDAYS = 7; //7 day starts from 1, sunday is 0
-DIndex.VERSION = "0.2.3";
+DIndex.VERSION = "0.3.0";
 
 DIndex.Meta = {};
 DIndex.WeekRows = [];
+DIndex.BoxRows = [];
 
+DIndex.box = function (label, date, rank_label, rank_all ){
+	this.label = label;
+	this.date = date;
+	this.rank_label = rank_label;
+	this.rank_index = rank_all;
+}
+/*
+pattern based version
+*/
 DIndex.InitMeta= function (){
+	this.Meta.rank_label = 0;
 	this.Meta.IndexRow = [];
 	this.Meta.SpanLength  = this.PATTERN.length; 
 	this.Meta.TotalLength = this.Meta.SpanLength*this.INDEX_RANGE;
@@ -57,8 +68,14 @@ DIndex.InitMeta= function (){
 		
 	}
 	
-	this.Meta.DayOffset = this._DayDiff(this.START_DATE, this.Meta.CurrentDate);
+	//set first displayed day as today
+	this.Meta.DayOffset = this._DayDiff(this.START_DATE, new Date(this.Meta.CurrentDate.getTime() - this.WEEKDAYS*this.WEEK_ROW_CURRENT*24*60*60*1000) );
+	//get the first day rank
+	this.Meta.rank_label = this.RankOfToday();
 	
+	//set offset back to between startday and currentday
+	this.Meta.DayOffset = this._DayDiff(this.START_DATE, this.Meta.CurrentDate);
+		
 	for (var i = 0; i < this.Meta.IndexRow.length; i++){
 		if (this.Meta.IndexRow[i] == this.START_INDEX){
 			this.Meta.TodayPointer = i;
@@ -69,66 +86,24 @@ DIndex.InitMeta= function (){
      
 	//this.Meta.TodayPointer = this.START_INDEX * this.Meta.SpanLength - this.GAP_LENGTH - 1;
 	this.Meta.TodayPointer += this.Meta.DayOffset;
+		
     //console.log( this.Meta.TodayPointer);
 	this.Meta.FirstPointer = this.Meta.TodayPointer - this.Meta.CurrentDate.getDay() - this.WEEKDAYS*this.WEEK_ROW_CURRENT; //start from Sunday index(0)
     //console.log( this.Meta.FirstPointer);
 	this.Meta.CurrentPointer = this.Meta.FirstPointer;
     
+	
   //console.log( this.Meta.TodayPointer);
    //console.log(this.Meta.FirstPointer);
     console.log(this.Meta.IndexRow);
 	
 }
 
-DIndex.InitMetaSimple= function (){
-	this.Meta.IndexRow = [];
-	this.Meta.SpanLength  = (this.GAP_LENGTH+ this.STACK_LENGTH); 
-	this.Meta.TotalLength = this.Meta.SpanLength* this.INDEX_RANGE;
-	
-	this.Meta.CurrentDate = new Date();
-	
-	var label = 1;
-	
-	for(var i = 0 ; i < this.Meta.TotalLength; i++){
-		if ( i % this.Meta.SpanLength < this.STACK_LENGTH){
-			
-				if (label%this.INDEX_RANGE == 0){
-					this.Meta.IndexRow[i] =  (label%this.INDEX_RANGE + this.INDEX_RANGE);
-				}else{
-					this.Meta.IndexRow[i] =  (label%this.INDEX_RANGE);
-				}
-				label++;
-			
-		}else{
-			this.Meta.IndexRow[i] = -1;
-		}
-	}
-	
-	var dayOffSet = this._DayDiff(this.START_DATE, this.Meta.CurrentDate);
-	
-	for (var i = 0; i < this.Meta.IndexRow.length; i++){
-		if (this.Meta.IndexRow[i] == this.START_INDEX){
-			this.Meta.TodayPointer = i;
-            break;
-		}
-	}
-     console.log( this.Meta.TodayPointer);
-	//this.Meta.TodayPointer = this.START_INDEX * this.Meta.SpanLength - this.GAP_LENGTH - 1;
-	this.Meta.TodayPointer += dayOffSet;
-    
-	this.Meta.FirstPointer = this.Meta.TodayPointer - this.Meta.CurrentDate.getDay() - this.WEEKDAYS*this.WEEK_ROW_CURRENT; //start from Sunday index(0)
-    
-	this.Meta.CurrentPointer = this.Meta.FirstPointer;
-    
-  console.log( this.Meta.TodayPointer);
-   console.log(this.Meta.FirstPointer);
-    console.log(this.Meta.IndexRow);
-	
-}
 
 DIndex.NextWeek = function(){
 	
-	var weekRow = []; 
+	//var weekRow = []; 
+	var BoxRow = [];
 	for (var i =  0 ; i < this.WEEKDAYS; i++){
 		var unsign = (i+this.Meta.CurrentPointer)%this.Meta.TotalLength;
 		
@@ -137,11 +112,17 @@ DIndex.NextWeek = function(){
 			unsign = this.Meta.TotalLength + unsign;
 		}
 		*/
-		weekRow[i] = this.Meta.IndexRow[unsign];
+		var newDate = new Date(DIndex.START_DATE.getTime()+((i+this.Meta.CurrentPointer)*24*60*60*1000));
+		if (this.Meta.IndexRow[unsign] > 0){
+			this.Meta.rank_label += 1;
+		}
+		BoxRow[i] = new this.box(this.Meta.IndexRow[unsign], newDate, this.Meta.rank_label ,(i+this.Meta.CurrentPointer+1));
+			
+		//weekRow[i] = this.Meta.IndexRow[unsign];
 	}
 
 	this.Meta.CurrentPointer += this.WEEKDAYS;
-	return weekRow;
+	return BoxRow;
 }
 
 DIndex._DayDiff = function(a, b){
@@ -156,8 +137,9 @@ DIndex._DayDiff = function(a, b){
 DIndex.PrePopulate = function(){
 	
 	for(var i = 0; i < this.WEEK_ROW_SHOWN; i++ ){
-		this.WeekRows[i] = this.NextWeek();
+		this.BoxRows[i] = this.NextWeek();
 	}
+	
 }
 
 DIndex.RankOfToday = function(){
