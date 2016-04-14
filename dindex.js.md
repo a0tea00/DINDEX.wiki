@@ -69,7 +69,7 @@ DIndex.InitMeta= function (){
 	}
 	
 	//set first displayed day as today
-	this.Meta.DayOffset = this._DayDiff(this.START_DATE, new Date(this.Meta.CurrentDate.getTime() - this.WEEKDAYS*this.WEEK_ROW_CURRENT*24*60*60*1000) );
+	this.Meta.DayOffset = this._DayDiff(this.START_DATE, new Date(this.Meta.CurrentDate.getTime() - this.WEEKDAYS*this.WEEK_ROW_CURRENT*24*60*60*1000 - this.Meta.CurrentDate.getDay()*24*60*60*1000 ));
 	//get the first day rank
 	this.Meta.rank_label = this.RankOfToday();
 	
